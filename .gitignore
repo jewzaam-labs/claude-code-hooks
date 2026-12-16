@@ -1,0 +1,6 @@
+state/
+node_modules/
+config.json
+*.log
+.worktrees/
+.tmp-scratch/

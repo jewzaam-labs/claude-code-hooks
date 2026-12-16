@@ -1,0 +1,6 @@
+{
+  "channelId": "REPLACE_WITH_CHANNEL_ID",
+  "userId": "REPLACE_WITH_YOUR_DISCORD_USER_ID",
+  "enabled": true,
+  "maxChars": 1500
+}
