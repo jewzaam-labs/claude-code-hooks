@@ -9,7 +9,7 @@ const path = require('path');
 let raw = '';
 process.stdin.on('data', d => (raw += d));
 process.stdin.on('end', () => {
-  let i; try { i = JSON.parse(raw.replace(/^﻿/, '')); } catch { process.exit(0); }
+  let i; try { i = JSON.parse(raw.replace(/^﻿/, '')); } catch { try { require('./applog.js').append(path.join(__dirname, 'protect-tests.log'), JSON.stringify({ t: new Date().toISOString(), error: 'hook input not JSON, call allowed' }) + '\n'); } catch { /* logging only */ } process.exit(0); }
   if (!i.agent_id) process.exit(0); // orchestrator (main thread) is allowed
   const red = s => { try { return require('./redact.js').redact(s); } catch { return '[logging without redaction is off]'; } };   // lazy: a missing file never disables the guard
   try { require('./applog.js').append(path.join(__dirname, 'protect-tests.log'), JSON.stringify({ t: new Date().toISOString(), tool: i.tool_name, cwd: i.cwd, agent: i.agent_type, cmd: red(String((i.tool_input || {}).command || (i.tool_input || {}).file_path || '')).slice(0, 200) }) + '\n'); } catch { /* audit only */ }
@@ -32,7 +32,7 @@ process.stdin.on('end', () => {
   let hit = false;
   for (const lock of locks) {
     const root = path.dirname(path.dirname(lock));
-    const rels = fs.readFileSync(lock, 'utf8').split(/\r?\n/).map(l => l.trim().split(/\s+/)[1]).filter(Boolean);
+    let rels; try { rels = fs.readFileSync(lock, 'utf8').split(/\r?\n/).map(l => l.trim().split(/\s+/)[1]).filter(Boolean); } catch (e) { try { require('./applog.js').append(path.join(__dirname, 'protect-tests.log'), JSON.stringify({ t: new Date().toISOString(), error: 'lock unreadable: ' + (e && e.code), lock: path.basename(path.dirname(path.dirname(lock))) }) + '\n'); } catch { /* logging only */ } continue; }
     if (!shell) {
       const abs = path.resolve(i.cwd || '.', target).toLowerCase();
       const prot = rels.map(p => path.resolve(root, p).toLowerCase());

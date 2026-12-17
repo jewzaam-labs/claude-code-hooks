@@ -16,7 +16,7 @@ This is an **initial import** of the live files in `~\.claude\hooks` and `C:\Use
 | `settings.hooks.example.json` | The `hooks` section of `settings.json` as installed today, with the machine's absolute paths | |
 | `legacy-discord/` | Old-system Discord hooks (`hook.js`, `notify.js`, selftest) and their README. `hooks/hubsession.js` makes them skip sessions hosted by discord-agent-runner. Delete this folder when the old Discord system is retired | fails open |
 
-Guard hooks fail closed or deny; state and notification hooks fail open. Keep that split when editing.
+Guard hooks deny on a policy hit. `agent-guard.js` also denies input it cannot parse (the no-fable rule is hard); the other guards log input they cannot parse, or a lock file they cannot read (error name only), and allow the call. State and notification hooks fail open too, and log. Keep that split when editing.
 
 ## Known coupling to remove before cutover
 

@@ -8,7 +8,7 @@ process.stdin.on('data', d => (raw += d));
 process.stdin.on('end', () => {
   let input = {};
   let parseFailed = false;
-  try { input = JSON.parse(raw.replace(/^﻿/, '')); } catch { parseFailed = true; }
+  try { input = JSON.parse(raw.replace(/^﻿/, '')); } catch { parseFailed = true; try { require('./applog.js').append(path.join(process.env.USERPROFILE || process.env.HOME || '.', '.claude', 'hooks', 'agent-guard.log'), JSON.stringify({ t: new Date().toISOString(), error: 'hook input not JSON' }) + '\n'); } catch { /* logging only */ } }
   const ti = input.tool_input || {};
   const model = String(ti.model || '').toLowerCase().trim();
   const type = String(ti.subagent_type || '').toLowerCase();

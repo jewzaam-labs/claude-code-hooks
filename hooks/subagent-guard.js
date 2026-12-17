@@ -7,7 +7,7 @@ const fs = require('fs');
 let raw = '';
 process.stdin.on('data', d => (raw += d));
 process.stdin.on('end', () => {
-  let i; try { i = JSON.parse(raw.replace(/^﻿/, '')); } catch { process.exit(0); }
+  let i; try { i = JSON.parse(raw.replace(/^﻿/, '')); } catch { try { require('./applog.js').append(path.join(__dirname, 'subagent-guard.log'), JSON.stringify({ t: new Date().toISOString(), error: 'hook input not JSON, call allowed' }) + '\n'); } catch { /* logging only */ } process.exit(0); }
   if (!i.agent_id) process.exit(0);
   const ti = i.tool_input || {};
   const norm = s => String(s || '').toLowerCase().replace(/\\/g, '/');
