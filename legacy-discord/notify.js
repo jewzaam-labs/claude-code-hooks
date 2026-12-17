@@ -149,6 +149,7 @@ async function main() {
     let status = await post(content, { ...cfg, channelId: target, noMention: hook.mention === false }, token);
     if (target !== cfg.channelId && (status === 403 || status === 404)) { log(`thread ${target} -> HTTP ${status}, falling back to main channel`); status = await post(content, { ...cfg, noMention: hook.mention === false }, token); }
     log(`${kind} -> HTTP ${status}${target !== cfg.channelId ? ' (thread)' : ''}`);
+    if (status !== 200) process.exitCode = 1;   // callers (request-runner.ps1) keep a reminder until a post succeeded
   }
   if (['turn', 'answer', 'limit', 'sweep'].includes(kind)) {   // done = clear working icon and add the check; limit/waiting (sweep) = clear only
     let known = []; try { known = Object.keys(JSON.parse(fs.readFileSync(path.join(STATE, 'threads.json'), 'utf8').replace(/^﻿/, '')).threads || {}); } catch { /* none */ }
@@ -156,4 +157,4 @@ async function main() {
   }
 }
 module.exports = { redact, build };
-if (require.main === module) main().catch(e => log(`error ${String(e && e.message || e).replace(/[A-Za-z0-9_-]{24,}\.[A-Za-z0-9_-]{6,}\.[A-Za-z0-9_-]{20,}/g, '[tok]')}`));
+if (require.main === module) main().catch(e => (process.exitCode = 1, log(`error ${String(e && e.message || e).replace(/[A-Za-z0-9_-]{24,}\.[A-Za-z0-9_-]{6,}\.[A-Za-z0-9_-]{20,}/g, '[tok]')}`)));
