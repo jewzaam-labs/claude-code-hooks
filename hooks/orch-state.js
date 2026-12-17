@@ -15,13 +15,13 @@ const SRC = 'C:\\Users\\thele\\source';
 const STATE = path.join(SRC, '_claude', 'state');
 const mode = process.argv[2];
 // Fail-open stays, but a dead or failing hook leaves a trace (message/code only, never the payload).
-function errlog(m) { try { fs.mkdirSync(STATE, { recursive: true }); fs.appendFileSync(path.join(STATE, 'orch-state-errors.log'), `${new Date().toISOString()} ${mode} ${m}\n`); } catch { /* nowhere left to write */ } }
+function errlog(m) { try { fs.mkdirSync(STATE, { recursive: true }); require('./applog.js').append(path.join(STATE, 'orch-state-errors.log'), `${new Date().toISOString()} ${mode} ${m}\n`); } catch { /* nowhere left to write */ } }
 let raw = '';
 process.stdin.on('data', d => (raw += d));
 process.stdin.on('end', () => {
   let i = {};
   try { i = JSON.parse(raw.replace(/^\uFEFF/, '')); } catch (e) { errlog('input not JSON: ' + e.name); process.exit(0); }
-  if (require('C:/Users/thele/source/_claude/discord/hubsession.js')(i.session_id)) process.exit(0);   // hub-hosted session: no old-system state, pings or Stop blocks
+  try { if (require('./hubsession.js')(i.session_id)) process.exit(0); } catch { /* fail open: without the module every session is treated as a normal one */ }   // hub-hosted session: no old-system state, pings or Stop blocks
   try { fs.mkdirSync(STATE, { recursive: true }); } catch { /* ignore */ }
   const write =(name, obj) => { // atomic: the watchdog may read at any time
     try { const f = path.join(STATE, name); fs.writeFileSync(f + '.tmp', JSON.stringify(obj, null, 1)); fs.renameSync(f + '.tmp', f); } catch (e) { errlog('state write ' + name + ' failed: ' + (e && e.code || e.name)); }

@@ -23,7 +23,7 @@ process.stdin.on('end', () => {
 
   try {
     const dir = path.join(process.env.USERPROFILE || process.env.HOME || '.', '.claude', 'hooks');
-    fs.appendFileSync(path.join(dir, 'agent-guard.log'),
+    require('./applog.js').append(path.join(dir, 'agent-guard.log'),
       JSON.stringify({ t: new Date().toISOString(), tool: input.tool_name, model, type, denied: !!reason, keys: Object.keys(ti) }) + '\n');
   } catch { /* logging is best-effort */ }
 

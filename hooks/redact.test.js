@@ -37,3 +37,36 @@ test('protect-tests: running a locked test with 2>&1 is allowed; writing into it
   assert.match(runHook('echo x > tests/a.test.js'), /"permissionDecision":"deny"/);
   assert.match(runHook('rm tests/a.test.js'), /"permissionDecision":"deny"/);
 });
+
+test('redact: more credential formats (AWS, npm, JWT, Bearer, URL passwords, Authorization)', () => {
+  const s = [
+    'AKIA' + 'A'.repeat(16),
+    'npm_' + 'b'.repeat(36),
+    'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.abcdefghijkLMNOP',
+    'Bearer ' + 'c'.repeat(30),
+    'https://user:hunter2@example.com/x',
+    'Authorization: Basic ZGVhZGJlZWY=',
+  ].join(' ');
+  const out = redact(s);
+  for (const bad of ['AKIAAAAA', 'npm_bbbb', 'eyJhbGci', 'cccccc', 'hunter2', 'ZGVhZGJlZWY']) assert.ok(!out.includes(bad), bad);
+});
+
+test('applog: a log past the cap is rotated to .old', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'al-'));
+  const f = path.join(dir, 'x.log');
+  const { append } = require('./applog.js');
+  append(f, 'a'.repeat(50), 40);
+  append(f, 'b\n', 40);
+  assert.equal(fs.readFileSync(f + '.old', 'utf8'), 'a'.repeat(50));
+  assert.equal(fs.readFileSync(f, 'utf8'), 'b\n');
+  fs.rmSync(dir, { recursive: true, force: true });
+});
+
+test('notify.js removes its payload file even when it returns early (no config)', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'nt-'));
+  const payload = path.join(dir, 'p.json');
+  fs.writeFileSync(payload, JSON.stringify({ last_assistant_message: 'secret ghp_' + 'a'.repeat(30) }));
+  spawnSync(process.execPath, [path.join(__dirname, '..', 'legacy-discord', 'notify.js'), 'answer', payload], { encoding: 'utf8' });
+  assert.equal(fs.existsSync(payload), false);
+  fs.rmSync(dir, { recursive: true, force: true });
+});
