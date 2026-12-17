@@ -23,7 +23,8 @@ function decide(role, tool, ti) {
     return null;
   }
   const cmd = norm(ti.command);
-  if (!WRITE.test(cmd)) return null;
+  let plain = cmd; try { plain = require('./redact.js').stripFdRedirects(cmd); } catch { /* keep the raw command */ }
+  if (!WRITE.test(plain)) return null;
   if (role === 'implementation' && SPECS_MENTION.test(cmd)) return 'Builder may not change the spec by shell either.';
   if (role === 'curator' && !/^\s*(git|gh|&?\s*\S*board\.ps1|powershell\b.*board\.ps1)/.test(cmd) && !SPECS_MENTION.test(cmd) && !SCRATCH.test(cmd)) return 'Curator shell commands that write must target specs/NN-*.md, scratch files, or be git/gh/board.ps1.';
   return null;

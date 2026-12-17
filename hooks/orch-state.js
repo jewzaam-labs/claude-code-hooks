@@ -14,15 +14,17 @@ if (process.env.ORCH_WORKER) process.exit(0);
 const SRC = 'C:\\Users\\thele\\source';
 const STATE = path.join(SRC, '_claude', 'state');
 const mode = process.argv[2];
+// Fail-open stays, but a dead or failing hook leaves a trace (message/code only, never the payload).
+function errlog(m) { try { fs.mkdirSync(STATE, { recursive: true }); fs.appendFileSync(path.join(STATE, 'orch-state-errors.log'), `${new Date().toISOString()} ${mode} ${m}\n`); } catch { /* nowhere left to write */ } }
 let raw = '';
 process.stdin.on('data', d => (raw += d));
 process.stdin.on('end', () => {
   let i = {};
-  try { i = JSON.parse(raw.replace(/^\uFEFF/, '')); } catch { process.exit(0); }
+  try { i = JSON.parse(raw.replace(/^\uFEFF/, '')); } catch (e) { errlog('input not JSON: ' + e.name); process.exit(0); }
   if (require('C:/Users/thele/source/_claude/discord/hubsession.js')(i.session_id)) process.exit(0);   // hub-hosted session: no old-system state, pings or Stop blocks
   try { fs.mkdirSync(STATE, { recursive: true }); } catch { /* ignore */ }
   const write =(name, obj) => { // atomic: the watchdog may read at any time
-    try { const f = path.join(STATE, name); fs.writeFileSync(f + '.tmp', JSON.stringify(obj, null, 1)); fs.renameSync(f + '.tmp', f); } catch { /* best effort */ }
+    try { const f = path.join(STATE, name); fs.writeFileSync(f + '.tmp', JSON.stringify(obj, null, 1)); fs.renameSync(f + '.tmp', f); } catch (e) { errlog('state write ' + name + ' failed: ' + (e && e.code || e.name)); }
   };
   const base = { t: new Date().toISOString(), session_id: i.session_id, cwd: i.cwd };
 
