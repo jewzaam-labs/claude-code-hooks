@@ -35,7 +35,7 @@ if (require.main === module) {
   let raw = '';
   process.stdin.on('data', d => (raw += d));
   process.stdin.on('end', () => {
-    let i; try { i = JSON.parse(raw.replace(/^﻿/, '')); } catch { process.exit(0); }
+    let i; try { i = JSON.parse(raw.replace(/^﻿/, '')); } catch { try { require('./applog.js').append(require('path').join(__dirname, 'role-guard.log'), JSON.stringify({ t: new Date().toISOString(), error: 'hook input not JSON, call allowed' }) + '\n'); } catch { /* logging only */ } process.exit(0); }
     const reason = decide(ROLE, i.tool_name, i.tool_input || {});
     if (reason) process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: reason } }));
     process.exit(0);
