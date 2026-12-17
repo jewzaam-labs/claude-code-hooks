@@ -51,6 +51,22 @@ test('redact: more credential formats (AWS, npm, JWT, Bearer, URL passwords, Aut
   for (const bad of ['AKIAAAAA', 'npm_bbbb', 'eyJhbGci', 'cccccc', 'hunter2', 'ZGVhZGJlZWY']) assert.ok(!out.includes(bad), bad);
 });
 
+test('redact: JSON-form secrets, and redact-before-truncate for a PEM block', () => {
+  const j = redact('{"token":"abc123def456","password": "hunter2", "api_key":"k"}');
+  assert.ok(!/abc123def456|hunter2/.test(j), j);
+  const pem = '-----BEGIN PRIVATE KEY-----\n' + 'A'.repeat(300) + '\n-----END PRIVATE KEY-----';
+  assert.ok(!redact(pem).includes('AAAA'));
+});
+
+test('stripFdRedirects: &> to a real file still counts as a write, &>/dev/null does not', () => {
+  assert.match(stripFdRedirects('echo x &> tests/a.test.js'), /&>/);
+  assert.doesNotMatch(stripFdRedirects('cmd &>/dev/null'), />/);
+});
+
+test('protect-tests: &> into a locked test is denied', () => {
+  assert.match(runHook('echo x &> tests/a.test.js'), /"permissionDecision":"deny"/);
+});
+
 test('applog: a log past the cap is rotated to .old', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'al-'));
   const f = path.join(dir, 'x.log');
