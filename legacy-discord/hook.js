@@ -27,7 +27,7 @@ process.stdin.on('end', () => {
     const text = typeof i.prompt === 'string' ? i.prompt : raw;
     const tag = text.match(/<channel\b[^>]*source=\\?"plugin:discord:discord\\?"[^>]*>/);
     const attr = (t, n) => { const m = t.match(new RegExp(n + '=\\\\?"(\\d+)\\\\?"')); return m ? m[1] : null; };
-    try { fs.appendFileSync(path.join(STATE, 'discord-hook-debug.log'), JSON.stringify({ t: new Date().toISOString(), keys: Object.keys(i), tag: !!tag, head: String(text).slice(0, 80).replace(/\s+/g, ' ') }) + '\n'); } catch { /* audit only */ }
+    try { fs.appendFileSync(path.join(STATE, 'discord-hook-debug.log'), JSON.stringify({ t: new Date().toISOString(), keys: Object.keys(i), tag: !!tag, head: (() => { try { return require('./notify.js').redact(String(text).slice(0, 80).replace(/\s+/g, ' ')); } catch { return ''; } })() }) + '\n'); } catch { /* audit only */ }
     if (tag && attr(tag[0], 'user_id') === String(cfg.userId) && attr(tag[0], 'chat_id')) writeJ('inbound.json', { origin: 'discord', chat_id: attr(tag[0], 'chat_id'), message_id: attr(tag[0], 'message_id'), t: Date.now() });
     else if (!/<task-notification>|\[SYSTEM NOTIFICATION/.test(text)) writeJ('inbound.json', { origin: 'terminal', t: Date.now() });   // injected notifications do not change where the conversation is
     process.exit(0);

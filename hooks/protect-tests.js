@@ -11,7 +11,8 @@ process.stdin.on('data', d => (raw += d));
 process.stdin.on('end', () => {
   let i; try { i = JSON.parse(raw.replace(/^﻿/, '')); } catch { process.exit(0); }
   if (!i.agent_id) process.exit(0); // orchestrator (main thread) is allowed
-  try { fs.appendFileSync(path.join(__dirname, 'protect-tests.log'), JSON.stringify({ t: new Date().toISOString(), tool: i.tool_name, cwd: i.cwd, agent: i.agent_type, cmd: String((i.tool_input || {}).command || (i.tool_input || {}).file_path || '').slice(0, 200) }) + '\n'); } catch { /* audit only */ }
+  const red = s => { try { return require('./redact.js').redact(s); } catch { return '[logging without redaction is off]'; } };   // lazy: a missing file never disables the guard
+  try { fs.appendFileSync(path.join(__dirname, 'protect-tests.log'), JSON.stringify({ t: new Date().toISOString(), tool: i.tool_name, cwd: i.cwd, agent: i.agent_type, cmd: red(String((i.tool_input || {}).command || (i.tool_input || {}).file_path || '').slice(0, 200)) }) + '\n'); } catch { /* audit only */ }
   const ti = i.tool_input || {};
   const shell = i.tool_name === 'PowerShell' || i.tool_name === 'Bash';
   const target = ti.file_path || ti.notebook_path;
@@ -41,7 +42,8 @@ process.stdin.on('end', () => {
       const cmd = String(ti.command || '').toLowerCase().replace(/\\/g, '/');
       const names = rels.map(p => path.basename(p).toLowerCase()).concat(['known_good.lock', 'intent-approval']);
       const WRITE = /(set-content|add-content|out-file|clear-content|remove-item|move-item|rename-item|copy-item|new-item|\bsed\b|\btee\b|\brm\b|\bdel\b|\bmv\b|\bcp\b|\bgit\s+(checkout|restore|reset|stash|clean|apply|rm|mv)|>>?|\[io\.file\]::|writealltext|\.replace\()/;
-      hit = hit || (names.some(n => cmd.includes(n)) && WRITE.test(cmd));
+      let plain = cmd; try { plain = require('./redact.js').stripFdRedirects(cmd); } catch { /* keep the raw command: stricter */ }
+      hit = hit || (names.some(n => cmd.includes(n)) && WRITE.test(plain));
     }
   }
   if (hit) {
