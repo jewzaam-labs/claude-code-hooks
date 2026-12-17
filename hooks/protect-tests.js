@@ -12,7 +12,7 @@ process.stdin.on('end', () => {
   let i; try { i = JSON.parse(raw.replace(/^﻿/, '')); } catch { process.exit(0); }
   if (!i.agent_id) process.exit(0); // orchestrator (main thread) is allowed
   const red = s => { try { return require('./redact.js').redact(s); } catch { return '[logging without redaction is off]'; } };   // lazy: a missing file never disables the guard
-  try { fs.appendFileSync(path.join(__dirname, 'protect-tests.log'), JSON.stringify({ t: new Date().toISOString(), tool: i.tool_name, cwd: i.cwd, agent: i.agent_type, cmd: red(String((i.tool_input || {}).command || (i.tool_input || {}).file_path || '').slice(0, 200)) }) + '\n'); } catch { /* audit only */ }
+  try { require('./applog.js').append(path.join(__dirname, 'protect-tests.log'), JSON.stringify({ t: new Date().toISOString(), tool: i.tool_name, cwd: i.cwd, agent: i.agent_type, cmd: red(String((i.tool_input || {}).command || (i.tool_input || {}).file_path || '').slice(0, 200)) }) + '\n'); } catch { /* audit only */ }
   const ti = i.tool_input || {};
   const shell = i.tool_name === 'PowerShell' || i.tool_name === 'Bash';
   const target = ti.file_path || ti.notebook_path;

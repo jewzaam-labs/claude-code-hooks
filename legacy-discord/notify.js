@@ -11,17 +11,9 @@ const os = require('os');
 
 const API = (process.env.DISCORD_API_BASE || 'https://discord.com/api/v10').replace(/\/$/, '');
 const STATE = path.join(__dirname, '..', 'state');
-const log = m => { try { fs.mkdirSync(STATE, { recursive: true }); fs.appendFileSync(path.join(STATE, 'discord.log'), `${new Date().toISOString()} ${m}\n`); } catch { /* best effort */ } };
+const log = m => { try { fs.mkdirSync(STATE, { recursive: true }); require('../hooks/applog.js').append(path.join(STATE, 'discord.log'), `${new Date().toISOString()} ${m}\n`); } catch { /* best effort */ } };
 
-function redact(s) {
-  return String(s)
-    .replace(/\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}\b/g, '[redacted-github-token]')
-    .replace(/\bgithub_pat_[A-Za-z0-9_]{20,}\b/g, '[redacted-github-token]')
-    .replace(/\bsk-ant-[A-Za-z0-9_-]{10,}\b/g, '[redacted-key]')
-    .replace(/\b[A-Za-z0-9_-]{23,28}\.[A-Za-z0-9_-]{6,7}\.[A-Za-z0-9_-]{27,}\b/g, '[redacted-discord-token]')
-    .replace(/-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----/g, '[redacted-private-key]')
-    .replace(/\b(password|passwd|secret|token|api[_-]?key)\s*[:=]\s*\S+/gi, '$1=[redacted]');
-}
+const { redact } = require('../hooks/redact.js');   // one redaction list for every hook and the notifier
 
 function loadToken() {
   if (process.env.DISCORD_BOT_TOKEN) return process.env.DISCORD_BOT_TOKEN;
@@ -126,6 +118,10 @@ async function sweep(kind, cfg, token, channels) {
 
 async function main() {
   const kind = process.argv[2] || 'turn';
+  // The payload file holds unredacted assistant text: read and delete it before anything can return early (no config, no token, worker).
+  const file = kind === 'test' ? '' : process.argv[3];
+  let fromFile = '';
+  if (file) { try { fromFile = fs.readFileSync(file, 'utf8'); } catch { /* unreadable: treated as empty */ } finally { try { fs.rmSync(file, { force: true }); } catch { /* ignore */ } } }
   if (process.env.ORCH_WORKER) return;
   let cfg; try { cfg = JSON.parse(fs.readFileSync(path.join(__dirname, 'config.json'), 'utf8').replace(/^﻿/, '')); } catch { return; }
   const token = loadToken();
@@ -133,9 +129,8 @@ async function main() {
   let hook = {};
   if (kind === 'test') hook = { cwd: 'notify-test', last_assistant_message: process.argv.slice(3).join(' ') || 'test message' };
   else {
-    const file = process.argv[3]; let raw = '';   // orch-state.js passes the payload as a temp file (a detached child cannot rely on stdin flushing)
-    if (file) { try { raw = fs.readFileSync(file, 'utf8'); } finally { try { fs.rmSync(file, { force: true }); } catch { /* ignore */ } } }
-    else for await (const c of process.stdin) raw += c;
+    let raw = fromFile;   // orch-state.js passes the payload as a temp file (a detached child cannot rely on stdin flushing)
+    if (!file) for await (const c of process.stdin) raw += c;
     try { hook = JSON.parse(raw.replace(/^﻿/, '')); } catch { return; }
   }
   // Work streams live in Discord threads: _claude/state/threads.json {"current": "<threadId>"} (set by the orchestrator when a stream starts).

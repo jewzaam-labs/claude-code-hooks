@@ -15,7 +15,7 @@ process.stdin.on('end', () => {
   let cfg, i = {};
   try { cfg = JSON.parse(fs.readFileSync(path.join(__dirname, 'config.json'), 'utf8').replace(/^﻿/, '')); } catch { process.exit(0); }   // Discord not wired
   try { i = JSON.parse(raw.replace(/^﻿/, '')); } catch { process.exit(0); }
-  if (require('./hubsession.js')(i.session_id)) process.exit(0);   // hub-hosted session: the old Discord system stays out of it
+  try { if (require('../hooks/hubsession.js')(i.session_id)) process.exit(0); } catch { /* fail open */ }   // hub-hosted session: the old Discord system stays out of it
   const readJ = f => { try { return JSON.parse(fs.readFileSync(path.join(STATE, f), 'utf8').replace(/^﻿/, '')); } catch { return null; } };
   const writeJ = (f, o) => { try { fs.mkdirSync(STATE, { recursive: true }); const p = path.join(STATE, f); fs.writeFileSync(p + '.tmp', JSON.stringify(o)); fs.renameSync(p + '.tmp', p); } catch { /* best effort */ } };
   const notify = (kind, payload) => { try { fs.mkdirSync(STATE, { recursive: true }); const f = path.join(STATE, `notify-${Date.now()}-${Math.random().toString(36).slice(2, 6)}.json`); fs.writeFileSync(f, JSON.stringify(payload)); spawn(process.execPath, [path.join(__dirname, 'notify.js'), kind, f], { detached: true, stdio: 'ignore', windowsHide: true }).unref(); } catch { /* best effort */ } };
@@ -23,11 +23,12 @@ process.stdin.on('end', () => {
   const fresh = ib => ib && ib.origin === 'discord' && /^\d{15,25}$/.test(String(ib.chat_id)) && Date.now() - ib.t < 12 * 3600e3;
 
   if (mode === 'prompt') {
-    // The docs do not name the prompt field, so search the whole raw hook input (JSON-escaped quotes tolerated).
-    const text = typeof i.prompt === 'string' ? i.prompt : raw;
-    const tag = text.match(/<channel\b[^>]*source=\\?"plugin:discord:discord\\?"[^>]*>/);
+    // The channel tag is the only proof a prompt came from the owner on Discord, so it counts only at the very start of the prompt
+    // field: a forged tag inside fetched or quoted text (or anywhere in the raw hook JSON) must not redirect the answer.
+    const text = typeof i.prompt === 'string' ? i.prompt : '';
+    const tag = text.match(/^\s*<channel\b[^>]*source=\\?"plugin:discord:discord\\?"[^>]*>/);
     const attr = (t, n) => { const m = t.match(new RegExp(n + '=\\\\?"(\\d+)\\\\?"')); return m ? m[1] : null; };
-    try { fs.appendFileSync(path.join(STATE, 'discord-hook-debug.log'), JSON.stringify({ t: new Date().toISOString(), keys: Object.keys(i), tag: !!tag, head: (() => { try { return require('./notify.js').redact(String(text).slice(0, 80).replace(/\s+/g, ' ')); } catch { return ''; } })() }) + '\n'); } catch { /* audit only */ }
+    try { require('../hooks/applog.js').append(path.join(STATE, 'discord-hook-debug.log'), JSON.stringify({ t: new Date().toISOString(), keys: Object.keys(i), tag: !!tag, head: (() => { try { return require('./notify.js').redact(String(text).slice(0, 80).replace(/\s+/g, ' ')); } catch { return ''; } })() }) + '\n'); } catch { /* audit only */ }
     if (tag && attr(tag[0], 'user_id') === String(cfg.userId) && attr(tag[0], 'chat_id')) writeJ('inbound.json', { origin: 'discord', chat_id: attr(tag[0], 'chat_id'), message_id: attr(tag[0], 'message_id'), t: Date.now() });
     else if (!/<task-notification>|\[SYSTEM NOTIFICATION/.test(text)) writeJ('inbound.json', { origin: 'terminal', t: Date.now() });   // injected notifications do not change where the conversation is
     process.exit(0);
