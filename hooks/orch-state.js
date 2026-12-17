@@ -76,7 +76,7 @@ process.stdin.on('end', () => {
 
   else if (mode === 'notify') {
     // Evidence log for "why was I prompted?": every Notification (permission_prompt, idle_prompt, elicitation_dialog, ...) with its text.
-    try { const lf = path.join(STATE, 'notifications.log'); if (fs.existsSync(lf) && fs.statSync(lf).size > 200000) fs.renameSync(lf, lf + '.old'); fs.appendFileSync(lf, JSON.stringify({ t: new Date().toISOString(), type: i.notification_type, msg: String(i.message || '').slice(0, 300), session: i.session_id }) + '\n'); } catch { /* audit only */ }
+    try { const lf = path.join(STATE, 'notifications.log'); if (fs.existsSync(lf) && fs.statSync(lf).size > 200000) fs.renameSync(lf, lf + '.old'); fs.appendFileSync(lf, JSON.stringify({ t: new Date().toISOString(), type: i.notification_type, msg: (() => { try { return require('./redact.js').redact(String(i.message || '')).slice(0, 300); } catch { return '[logging without redaction is off]'; } })(), session: i.session_id }) + '\n'); } catch { /* audit only */ }
     if (String(i.notification_type || '').startsWith('quota_auto_resume'))
       write('quota-event.json', { ...base, type: i.notification_type, message: i.message });
   }

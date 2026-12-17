@@ -14,14 +14,14 @@ function redact(s) {
     .replace(/\bxox[baprs]-[A-Za-z0-9-]{10,}\b/g, '[redacted-slack-token]')
     .replace(/\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b/g, '[redacted-jwt]')
     .replace(/\b(Bearer|Basic)\s+[A-Za-z0-9._~+\/=-]{12,}/gi, '$1 [redacted]')
-    .replace(/\b(authorization)\s*[:=]\s*\S+/gi, '$1=[redacted]')
     .replace(/(\b[a-z][a-z0-9+.-]*:\/\/)[^\s:@\/]+:[^\s@\/]+@/gi, '$1[redacted]@')
-    .replace(/\b(password|passwd|secret|token|api[_-]?key)\s*[:=]\s*\S+/gi, '$1=[redacted]');
+    // key = value, key: value and JSON-form "key":"value" (optional closing quote after the key, quoted or bare value)
+    .replace(/\b(password|passwd|secret|token|api[_-]?key|authorization)(["']?\s*[:=]\s*)(?:"[^"]*"|'[^']*'|\S+)/gi, '$1$2[redacted]');
 }
 
 // Shell write heuristics must not count fd redirects (2>&1, >$null, >/dev/null, 2>nul) as writes to a file.
 function stripFdRedirects(cmd) {
-  return String(cmd).replace(/\d*>&\d+|&>\s*\S+|\d*>>?\s*(?:\/dev\/null|\$null|nul)(?![\w.\/-])/gi, ' ');
+  return String(cmd).replace(/\d*>&\d+|&>>?\s*(?:\/dev\/null|\$null|nul)(?![\w.\/-])|\d*>>?\s*(?:\/dev\/null|\$null|nul)(?![\w.\/-])/gi, ' ');
 }
 
 module.exports = { redact, stripFdRedirects };
