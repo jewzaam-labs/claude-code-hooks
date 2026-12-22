@@ -79,6 +79,7 @@ async function post(content, cfg, token) {
   };
   let r = await send();
   if (r.status === 429) { const j = await r.json().catch(() => ({})); await new Promise(res => setTimeout(res, Math.min((j.retry_after || 1) * 1000, 5000))); r = await send(); }
+  if (r.status !== 200) { const j = await r.json().catch(() => null); log(`post ${cfg.channelId} -> HTTP ${r.status}${j ? ` code ${j.code}: ${redact(j.message || '').slice(0, 200)}` : ''}`); }   // the body says why (permissions, archived thread, bad body)
   return r.status;
 }
 
@@ -103,7 +104,7 @@ async function api(method, p, token, body) {
 async function sweep(kind, cfg, token, channels) {
   if (cfg.sweepReactions === false) return;
   const WORKING = ['\u{1F440}', '\u{1F528}'], DONE = '✅', enc = encodeURIComponent, mine = (rx, name) => (rx || []).some(x => x && x.me && x.emoji && x.emoji.name === name);   // 👀 (plugin default ack), 🔨 (if the user switches ackReaction)
-  for (const ch of channels) {
+  for (const ch of channels) try {
     const r = await api('GET', `/channels/${ch}/messages?limit=20`, token);
     if (r.status !== 200 || !Array.isArray(r.data)) { log(`sweep ${ch} -> HTTP ${r.status}`); continue; }
     for (const m of r.data) {
@@ -113,7 +114,7 @@ async function sweep(kind, cfg, token, channels) {
       if (kind === 'turn' && !mine(m.reactions, DONE)) await api('PUT', `/channels/${ch}/messages/${m.id}/reactions/${enc(DONE)}/@me`, token);
       await new Promise(res => setTimeout(res, 300));   // reaction routes are tightly rate limited
     }
-  }
+  } catch (e) { log(`sweep ${ch} failed: ${e && e.name}: ${String(e && e.message || e).slice(0, 100)}`); }   // one bad channel must not abort the rest
 }
 
 async function main() {
@@ -121,9 +122,9 @@ async function main() {
   // The payload file holds unredacted assistant text: read and delete it before anything can return early (no config, no token, worker).
   const file = kind === 'test' ? '' : process.argv[3];
   let fromFile = '';
-  if (file) { try { fromFile = fs.readFileSync(file, 'utf8'); } catch { /* unreadable: treated as empty */ } finally { try { fs.rmSync(file, { force: true }); } catch { /* ignore */ } } }
+  if (file) { try { fromFile = fs.readFileSync(file, 'utf8'); } catch (e) { log(`payload file unreadable: ${e && e.code}`); } finally { try { fs.rmSync(file, { force: true }); } catch { /* ignore */ } } }
   if (process.env.ORCH_WORKER) return;
-  let cfg; try { cfg = JSON.parse(fs.readFileSync(path.join(__dirname, 'config.json'), 'utf8').replace(/^﻿/, '')); } catch { return; }
+  let cfg; try { cfg = JSON.parse(fs.readFileSync(path.join(__dirname, 'config.json'), 'utf8').replace(/^﻿/, '')); } catch (e) { if (!e || e.code !== 'ENOENT') log(`config.json unreadable: ${e && (e.code || e.name)}`); return; }   // missing = not configured (silent); present but broken = say so
   const token = loadToken();
   if (!cfg.channelId || !token || cfg.enabled === false) return;
   let hook = {};
@@ -131,12 +132,12 @@ async function main() {
   else {
     let raw = fromFile;   // orch-state.js passes the payload as a temp file (a detached child cannot rely on stdin flushing)
     if (!file) for await (const c of process.stdin) raw += c;
-    try { hook = JSON.parse(raw.replace(/^﻿/, '')); } catch { return; }
+    try { hook = JSON.parse(raw.replace(/^﻿/, '')); } catch (e) { log(`hook payload not JSON${file ? ' (file ' + path.basename(file) + ')' : ' (stdin)'}: ${e && e.name}`); return; }
   }
   // Work streams live in Discord threads: _claude/state/threads.json {"current": "<threadId>"} (set by the orchestrator when a stream starts).
   // Post there; if the thread is gone/archived/inaccessible (403/404), fall back to the main channel so a ping is never lost.
   let target = cfg.channelId;
-  try { const th = JSON.parse(fs.readFileSync(path.join(STATE, 'threads.json'), 'utf8').replace(/^﻿/, '')); if (/^\d{15,25}$/.test(String(th.current || ''))) target = String(th.current); } catch { /* no threads file: main channel */ }
+  try { const th = JSON.parse(fs.readFileSync(path.join(STATE, 'threads.json'), 'utf8').replace(/^﻿/, '')); if (/^\d{15,25}$/.test(String(th.current || ''))) target = String(th.current); } catch (e) { if (!e || e.code !== 'ENOENT') log(`threads.json unreadable, using main channel: ${e && (e.code || e.name)}`); }   // missing = main channel
   // A Discord-origin turn answers in the chat/thread the user wrote in (hook.target, from state/inbound.json), whatever "current" says.
   if (/^\d{15,25}$/.test(String(hook.target || ''))) target = String(hook.target);
   if (kind !== 'sweep') {
@@ -147,7 +148,7 @@ async function main() {
     if (status !== 200) process.exitCode = 1;   // callers (request-runner.ps1) keep a reminder until a post succeeded
   }
   if (['turn', 'answer', 'limit', 'sweep'].includes(kind)) {   // done = clear working icon and add the check; limit/waiting (sweep) = clear only
-    let known = []; try { known = Object.keys(JSON.parse(fs.readFileSync(path.join(STATE, 'threads.json'), 'utf8').replace(/^﻿/, '')).threads || {}); } catch { /* none */ }
+    let known = []; try { known = Object.keys(JSON.parse(fs.readFileSync(path.join(STATE, 'threads.json'), 'utf8').replace(/^﻿/, '')).threads || {}); } catch (e) { if (!e || e.code !== 'ENOENT') log(`threads.json unreadable, sweeping main channel only: ${e && (e.code || e.name)}`); }
     await sweep(kind === 'turn' || kind === 'answer' ? 'turn' : 'limit', cfg, token, [...new Set([cfg.channelId, target, ...known])].filter(c => /^\d{15,25}$/.test(String(c))).slice(0, 6));
   }
 }
