@@ -11,7 +11,7 @@ const fs = require('fs');
 const path = require('path');
 
 if (process.env.ORCH_WORKER) process.exit(0);
-const SRC = 'C:\\Users\\thele\\source';
+const SRC = process.env.HOOKS_SRC_ROOT || 'C:\\Users\\thele\\source';   // env seam: tests point it at a temp folder
 const STATE = path.join(SRC, '_claude', 'state');
 const mode = process.argv[2];
 // Fail-open stays, but a dead or failing hook leaves a trace (message/code only, never the payload).

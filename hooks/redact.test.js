@@ -35,7 +35,7 @@ function runHook(cmd) {
   fs.writeFileSync(path.join(proj, 'tests', 'KNOWN_GOOD.lock'), 'abc  tests/a.test.js\n');
   const r = spawnSync(process.execPath, [path.join(__dirname, 'protect-tests.js')], {
     input: JSON.stringify({ agent_id: 'x', tool_name: 'Bash', cwd: proj, tool_input: { command: cmd } }),
-    encoding: 'utf8',
+    encoding: 'utf8', env: { ...process.env, HOOKS_SRC_ROOT: proj },   // never read the machine's live locks
   });
   fs.rmSync(proj, { recursive: true, force: true });
   return r.stdout;
