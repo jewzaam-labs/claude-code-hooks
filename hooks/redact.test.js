@@ -12,6 +12,15 @@ test('redact: tokens, keys and password assignments become placeholders', () => 
   assert.match(out, /\[redacted-github-token\]/);
 });
 
+test('redact: env-style names with the keyword after an underscore or hyphen are redacted', () => {
+  for (const s of ['GH_TOKEN=abc123', 'DB_PASSWORD: hunter2', 'access_token=abc123', 'ANTHROPIC_API_KEY=zzz', 'CLIENT_SECRET="a b"', 'x-auth-token=abc123']) {
+    const out = redact(s);
+    assert.match(out, /\[redacted\]/, s);
+    assert.doesNotMatch(out, /abc123|hunter2|zzz|a b/, s);
+  }
+  assert.equal(redact('mytokens=1 retoken=2'), 'mytokens=1 retoken=2');
+});
+
 test('stripFdRedirects: fd redirects go, a redirect to a file stays', () => {
   assert.doesNotMatch(stripFdRedirects('node t.js 2>&1'), />/);
   assert.doesNotMatch(stripFdRedirects('cmd >/dev/null 2>nul >$null'), />/);
