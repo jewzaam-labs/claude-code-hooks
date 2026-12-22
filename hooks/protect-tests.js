@@ -20,7 +20,7 @@ process.stdin.on('end', () => {
 
   // Sub-agents run with cwd = the source root (verified from the audit log), not the project. So find locks from: the cwd and
   // the target / absolute paths in the command (walking up), AND every project folder directly under the source root.
-  const SRC = 'C:\\Users\\thele\\source';
+  const SRC = process.env.HOOKS_SRC_ROOT || 'C:\\Users\\thele\\source';   // env seam: tests point it at a temp folder
   const up = start => { let d = start; for (let n = 0; n < 12; n++) { const c = path.join(d, 'tests', 'KNOWN_GOOD.lock'); if (fs.existsSync(c)) return c; const p = path.dirname(d); if (p === d) break; d = p; } return null; };
   const starts = [path.resolve(i.cwd || '.')];
   if (!shell) starts.push(path.dirname(path.resolve(i.cwd || '.', target)));
