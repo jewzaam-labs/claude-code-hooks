@@ -12,7 +12,7 @@ test-settings:  ## Validate the settings template parses as JSON
 	node -e "JSON.parse(require('fs').readFileSync('settings.hooks.example.json','utf8'))"
 
 test-unit:  ## Run the hook tests
-	node --test hooks/
+	node --test 'hooks/*.test.js'
 
 help:  ## Show targets
 	@grep -hE '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST)
