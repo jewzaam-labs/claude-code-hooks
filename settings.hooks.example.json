@@ -68,6 +68,18 @@
         ]
       }
     ],
+    "SubagentStart": [
+      {
+        "matcher": "Explore|Plan|web-fetch",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"C:/Program Files/nodejs/node.exe\" \"C:/Users/thele/.claude/hooks/subagent-rules.js\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
     "Stop": [
       {
         "hooks": [

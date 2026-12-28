@@ -12,6 +12,7 @@ This is an **initial import** of the live files in `~\.claude\hooks` and `C:\Use
 | `hooks/subagent-guard.js` | What sub-agents may read, write and run | denies |
 | `hooks/protect-tests.js` | Known-good tests are never edited or deleted | denies |
 | `hooks/role-guard.js` (+ test) | Role limits per session | denies |
+| `hooks/subagent-rules.js` (+ test) | SubagentStart: gives Explore, Plan and web-fetch sub-agents (which do not load CLAUDE.md) the source-root `CLAUDE.md` and `.claude/rules/*.md` as additionalContext, capped at 9,500 characters | fails open |
 | `hooks/orch-state.js` | Stop / StopFailure / Notification state, Stop block while a project is `working`, end-of-turn ping | fails open |
 | `settings.hooks.example.json` | The `hooks` section of `settings.json` as installed today, with the machine's absolute paths | |
 | `legacy-discord/` | Old-system Discord hooks (`hook.js`, `notify.js`, selftest) and their README. `hooks/hubsession.js` makes them skip sessions hosted by discord-agent-runner. Delete this folder when the old Discord system is retired | fails open |
@@ -25,4 +26,4 @@ Guard hooks deny on a policy hit. `agent-guard.js` also denies input it cannot p
 
 ## Quality gate
 
-`make check` (syntax check, settings template parses, `node --test hooks/`). CI runs the same. PRs need the `automated-review` check and a code-owner approval.
+`make check` (syntax check, settings template parses, `node --test hooks/*.test.js`). CI runs the same. PRs need the `automated-review` check and a code-owner approval.
