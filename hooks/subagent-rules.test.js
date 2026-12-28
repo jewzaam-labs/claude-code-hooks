@@ -7,7 +7,7 @@ const { spawnSync } = require('node:child_process');
 
 function run(root, input) {
   const r = spawnSync(process.execPath, [path.join(__dirname, 'subagent-rules.js')], {
-    input: typeof input === 'string' ? input : JSON.stringify(input), encoding: 'utf8', env: { ...process.env, HOOKS_SRC_ROOT: root },
+    input: typeof input === 'string' ? input : JSON.stringify(input), encoding: 'utf8', env: { ...process.env, HOOKS_SRC_ROOT: root, HOOKS_RULES_LOG: path.join(root, 'x.log') },
   });
   return { code: r.status, out: r.stdout };
 }
@@ -49,4 +49,17 @@ test('the context is capped below 10,000 characters', () => {
   const ctx = JSON.parse(run(root, { agent_type: 'Plan' }).out).hookSpecificOutput.additionalContext;
   assert.ok(ctx.length < 10000 && ctx.endsWith('read the files for the rest)'));
   fs.rmSync(root, { recursive: true, force: true });
+});
+
+test('fail-open paths and injections leave an audit line', () => {
+  const root = fixture();
+  const log = () => fs.readFileSync(path.join(root, 'x.log'), 'utf8');
+  run(root, 'not json');
+  assert.match(log(), /not JSON/);
+  run(root, { agent_type: 'Explore' });
+  assert.match(log(), /"injected":"Explore","length":\d+/);
+  const empty = fs.mkdtempSync(path.join(os.tmpdir(), 'sr-'));
+  spawnSync(process.execPath, [path.join(__dirname, 'subagent-rules.js')], { input: '{"agent_type":"Plan"}', env: { ...process.env, HOOKS_SRC_ROOT: empty, HOOKS_RULES_LOG: path.join(empty, 'x.log') } });
+  assert.match(fs.readFileSync(path.join(empty, 'x.log'), 'utf8'), /rules file unreadable[^]*no rules found/);
+  fs.rmSync(root, { recursive: true, force: true }); fs.rmSync(empty, { recursive: true, force: true });
 });
