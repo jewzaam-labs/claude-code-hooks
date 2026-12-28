@@ -12,6 +12,7 @@ This is an **initial import** of the live files in `~\.claude\hooks` and `C:\Use
 | `hooks/subagent-guard.js` | What sub-agents may read, write and run | denies |
 | `hooks/protect-tests.js` | Known-good tests are never edited or deleted | denies |
 | `hooks/role-guard.js` (+ test) | Role limits per session | denies |
+| `hooks/rules-gate.js` (+ test) | After compaction or resume, hub-hosted sessions (env `HUB_THREAD_ID`, never sub-agents) may only Read the rules files until all are read in full | denies; fails open on error |
 | `hooks/orch-state.js` | Stop / StopFailure / Notification state, Stop block while a project is `working`, end-of-turn ping | fails open |
 | `settings.hooks.example.json` | The `hooks` section of `settings.json` as installed today, with the machine's absolute paths | |
 | `legacy-discord/` | Old-system Discord hooks (`hook.js`, `notify.js`, selftest) and their README. `hooks/hubsession.js` makes them skip sessions hosted by discord-agent-runner. Delete this folder when the old Discord system is retired | fails open |
