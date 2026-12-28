@@ -50,7 +50,7 @@ function onPre(env, i) {
   if (!m) return null;
   const ti = i.tool_input || {};
   if (i.tool_name === 'Read' && ti.file_path) {
-    const hit = m.files.find(f => norm(f) === norm(path.resolve(ti.file_path)));
+    const hit = m.files.find(f => norm(f) === norm(path.resolve(String(ti.file_path).replace(/\\/g, '/'))));
     if (hit) {
       let whole = !ti.offset || ti.offset <= 1;
       if (whole && ti.limit) { try { whole = ti.limit >= lineCount(hit); } catch { whole = true; } }
