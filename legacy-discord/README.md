@@ -37,7 +37,7 @@ The plugin puts 👀 on each of your messages when it arrives. When I finish (th
 2. **Invite link:** give me the Application ID (*General Information*, not a secret) and I give you the link, or run `New-InviteUrl.ps1 -ApplicationId <id>`. Open it and add the bot to your dedicated server. It requests exactly: View Channels, Send Messages, Send Messages in Threads, Create Public Threads, Read Message History, Attach Files, Add Reactions.
 3. **In Discord:** Settings > Advanced > **Developer Mode ON**. Make or pick a channel (for example `#claude`, private is fine; the bot's role must be able to view and send there). Right-click the channel > **Copy Channel ID**. Right-click your own name > **Copy User ID**.
 4. **Token:** on the laptop, in a normal PowerShell window (RustDesk is fine) run  
-   `powershell -ExecutionPolicy Bypass -File C:\Users\thele\source\_claude\discord\set-token.ps1`  
+   `powershell -ExecutionPolicy Bypass -File <source-root>\_claude\discord\set-token.ps1`  
    and paste the token when prompted (hidden). **Do not paste the token into chat or Discord.**
 5. **Tell me three numbers** (none are secrets): Application ID, Channel ID, your User ID. Then I do the rest.
 

@@ -3,7 +3,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const SRC_ROOT = process.env.HOOKS_SRC_ROOT || 'C:/Users/thele/source';
+const SRC_ROOT = process.env.HOOKS_SRC_ROOT || path.join(require('os').homedir(), 'source');
 const TYPES = /^(Explore|Plan|web-fetch)$/;   // general-purpose and custom agents load CLAUDE.md themselves
 const MAX = 9500;
 

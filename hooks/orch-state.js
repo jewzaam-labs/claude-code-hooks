@@ -5,13 +5,13 @@
 // - stopfailure (StopFailure): API errors incl. usage limits end the turn WITHOUT firing Stop. Record why + when.
 // - notify (Notification): record quota_auto_resume_* events.
 // Headless workers (env ORCH_WORKER=1, set by run-worker.ps1) are exempt: they must not overwrite state or be held open.
-// State: C:\Users\thele\source\_claude\state\ . Everything fails open except the deliberate Stop block.
+// State: <source-root>\_claude\state\ (source root = HOOKS_SRC_ROOT or ~\source). Everything fails open except the deliberate Stop block.
 // (A per-tool-call heartbeat was removed in v3: ~100 ms per call; transcript mtime gives liveness for free.)
 const fs = require('fs');
 const path = require('path');
 
 if (process.env.ORCH_WORKER) process.exit(0);
-const SRC = process.env.HOOKS_SRC_ROOT || 'C:\\Users\\thele\\source';   // env seam: tests point it at a temp folder
+const SRC = process.env.HOOKS_SRC_ROOT || path.join(require('os').homedir(), 'source');   // env seam: tests point it at a temp folder
 const STATE = path.join(SRC, '_claude', 'state');
 const mode = process.argv[2];
 // Fail-open stays, but a dead or failing hook leaves a trace (message/code only, never the payload).
