@@ -58,6 +58,16 @@
         ]
       },
       {
+        "matcher": "Bash|PowerShell|Agent|Task",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"C:/Program Files/nodejs/node.exe\" \"<home>/.claude/hooks/foreground-guard.js\"",
+            "timeout": 10
+          }
+        ]
+      },
+      {
         "matcher": "Write|Edit|NotebookEdit|PowerShell|Bash|Read",
         "hooks": [
           {
