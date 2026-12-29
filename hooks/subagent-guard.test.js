@@ -23,6 +23,9 @@ const ALLOW = [
   ['select-string pattern', "Select-String -Pattern 'Register-ScheduledTask' -Path a.ps1", 'PowerShell'],
 ];
 const DENY = [
+  ['sed -i after ; in script', "sed 's/a/b/;s/c/d/' -i /c/Users/thele/source/_claude/tools/x.ps1"],
+  ['sed w command', "sed -n 'w /c/Users/thele/.claude/hooks/x.js' f"],
+  ['sed s///w flag', "sed 's/a/b/w /c/Users/thele/.claude/settings.json' f"],
   ['>$null prefix hides guarded path', 'echo x >$null/../../c/Users/thele/.claude/settings.json'],
   ['>/dev/null prefix hides guarded path', 'echo x >/dev/null/../c/Users/thele/.claude/hooks/x.js'],
   ['command substitution in grep pattern', 'grep "$(schtasks /create /tn x /tr y)" file'],

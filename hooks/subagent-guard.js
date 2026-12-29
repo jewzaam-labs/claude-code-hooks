@@ -33,7 +33,7 @@ process.stdin.on('end', () => {
     // A search pattern that names a cmdlet is not the cmdlet: drop the quoted argument of grep/rg/select-string.
     const d = c.replace(/\b(grep|rg|select-string)\b(\s+-\S+)*\s+("[^"$`]*"|'[^']*')/g, '$1');
     if (SECRET.test(c)) why = 'touches a secret/credential file';
-    else if (GUARDED_PATH.test(w.replace(/^|\s/g, ' ')) && /(set-content|add-content|out-file|remove-item|move-item|copy-item|>>?|\bsed\b[^|;&\n]*\s(-[a-z]*i|--in-place)|\btee\b|\brm\b|\bmv\b|\bcp\b|\[io\.file\]::)/.test(w)) why = 'modifies a guard/process file';
+    else if (GUARDED_PATH.test(w.replace(/^|\s/g, ' ')) && /(set-content|add-content|out-file|remove-item|move-item|copy-item|>>?|\bsed\b(?!\s+-n\s+['"]?[\d,$]+p['"]?(\s|$))|\btee\b|\brm\b|\bmv\b|\bcp\b|\[io\.file\]::)/.test(w)) why = 'modifies a guard/process file';
     else { const hit = DANGEROUS_CMD.find(r => r.test(d)); if (hit) why = 'matches a system-level action sub-agents may not take'; }
   } else {
     const p = norm(ti.file_path || ti.notebook_path);
