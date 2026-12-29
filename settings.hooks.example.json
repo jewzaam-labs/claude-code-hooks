@@ -5,7 +5,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"C:/Program Files/nodejs/node.exe\" \"C:/Users/thele/source/_claude/discord/hook.js\" prompt",
+            "command": "\"C:/Program Files/nodejs/node.exe\" \"<source-root>/_claude/discord/hook.js\" prompt",
             "timeout": 5
           }
         ]
@@ -17,7 +17,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"C:/Program Files/nodejs/node.exe\" \"C:/Users/thele/source/_claude/discord/hook.js\" replyguard",
+            "command": "\"C:/Program Files/nodejs/node.exe\" \"<source-root>/_claude/discord/hook.js\" replyguard",
             "timeout": 5
           }
         ]
@@ -27,7 +27,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"C:/Program Files/nodejs/node.exe\" \"C:/Users/thele/source/_claude/discord/hook.js\" ask",
+            "command": "\"C:/Program Files/nodejs/node.exe\" \"<source-root>/_claude/discord/hook.js\" ask",
             "timeout": 5
           }
         ]
@@ -37,7 +37,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"C:/Program Files/nodejs/node.exe\" \"C:/Users/thele/.claude/hooks/agent-guard.js\"",
+            "command": "\"C:/Program Files/nodejs/node.exe\" \"<home>/.claude/hooks/agent-guard.js\"",
             "timeout": 10
           }
         ]
@@ -47,12 +47,12 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"C:/Program Files/nodejs/node.exe\" \"C:/Users/thele/.claude/hooks/protect-tests.js\"",
+            "command": "\"C:/Program Files/nodejs/node.exe\" \"<home>/.claude/hooks/protect-tests.js\"",
             "timeout": 10
           },
           {
             "type": "command",
-            "command": "\"C:/Program Files/nodejs/node.exe\" \"C:/Users/thele/.claude/hooks/role-guard.js\"",
+            "command": "\"C:/Program Files/nodejs/node.exe\" \"<home>/.claude/hooks/role-guard.js\"",
             "timeout": 10
           }
         ]
@@ -62,7 +62,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"C:/Program Files/nodejs/node.exe\" \"C:/Users/thele/.claude/hooks/subagent-guard.js\"",
+            "command": "\"C:/Program Files/nodejs/node.exe\" \"<home>/.claude/hooks/subagent-guard.js\"",
             "timeout": 10
           }
         ]
@@ -74,7 +74,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"C:/Program Files/nodejs/node.exe\" \"C:/Users/thele/.claude/hooks/subagent-rules.js\"",
+            "command": "\"C:/Program Files/nodejs/node.exe\" \"<home>/.claude/hooks/subagent-rules.js\"",
             "timeout": 10
           }
         ]
@@ -85,7 +85,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"C:/Program Files/nodejs/node.exe\" \"C:/Users/thele/.claude/hooks/orch-state.js\" stop",
+            "command": "\"C:/Program Files/nodejs/node.exe\" \"<home>/.claude/hooks/orch-state.js\" stop",
             "timeout": 10
           }
         ]
@@ -94,7 +94,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python \"C:/Users/thele/.claude/skills/commit/hooks/record-attribution.py\" claude  # KEEP: drops attribution for repos this session left clean",
+            "command": "python \"<home>/.claude/skills/commit/hooks/record-attribution.py\" claude  # KEEP: drops attribution for repos this session left clean",
             "timeout": 10
           }
         ]
@@ -105,7 +105,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"C:/Program Files/nodejs/node.exe\" \"C:/Users/thele/.claude/hooks/orch-state.js\" stopfailure",
+            "command": "\"C:/Program Files/nodejs/node.exe\" \"<home>/.claude/hooks/orch-state.js\" stopfailure",
             "timeout": 5
           }
         ]
@@ -116,7 +116,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"C:/Program Files/nodejs/node.exe\" \"C:/Users/thele/.claude/hooks/orch-state.js\" notify",
+            "command": "\"C:/Program Files/nodejs/node.exe\" \"<home>/.claude/hooks/orch-state.js\" notify",
             "timeout": 5
           }
         ]
@@ -128,7 +128,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python \"C:/Users/thele/.claude/skills/commit/hooks/record-attribution.py\" claude  # KEEP: records the authoring model for Assisted-by trailers",
+            "command": "python \"<home>/.claude/skills/commit/hooks/record-attribution.py\" claude  # KEEP: records the authoring model for Assisted-by trailers",
             "timeout": 10
           }
         ]
