@@ -11,11 +11,12 @@ const SCRIPTS = [
   ['commit skill (runs make check)', /skills\/commit\/scripts\/commit$/],
 ];
 const RUNNERS = new Set(['bash', 'sh', 'zsh', 'powershell', 'pwsh', 'node', 'python', 'python3']);
-const PREFIX = new Set(['sudo', 'time', 'nohup', 'env', 'exec', 'command', '&', 'call']);
+const PREFIX = new Set(['sudo', 'time', 'nohup', 'env', 'exec', 'command', '&', 'call', 'then', 'do', 'else', 'elif', 'if', 'while', 'until', '!', '{', '(']);
 
 function stripBodies(t) {
   return t.replace(/<<-?\s*(['"]?)(\w+)\1([^\n]*)\n[\s\S]*?\n[ \t]*\2[ \t]*(?=\r?\n|$)/g, '$3')
-    .replace(/@(['"])[ \t]*\r?\n[\s\S]*?\r?\n[ \t]*\1@/g, '""');
+    .replace(/@(['"])[ \t]*\r?\n[\s\S]*?\r?\n[ \t]*\1@/g, '""')
+    .replace(/\\\r?\n/g, ' ');
 }
 
 // Split into command segments (on ; && || | newline) of unquoted tokens, lowercased with / separators.
@@ -28,8 +29,9 @@ function segments(text) {
     if (q) { if (c === q) q = null; else if (q === '"' && c === '\\' && text[i + 1] === '"') { tok += '"'; i++; } else tok += c; continue; }
     if (c === "'" || c === '"') { q = c; has = true; continue; }
     if (c === '#' && !has) { while (i + 1 < text.length && text[i + 1] !== '\n') i++; continue; }
-    if (c === '\n' || c === ';' || c === '|') { endSeg(); continue; }
+    if (c === '\n' || c === ';' || c === '|' || c === '(' || c === ')') { endSeg(); continue; }
     if (c === '&' && text[i + 1] === '&') { endSeg(); i++; continue; }
+    if (c === '&' && text[i - 1] !== '>' && text[i - 1] !== '<' && text[i + 1] !== '>') { endSeg(); continue; }
     if (/\s/.test(c)) { pushTok(); continue; }
     tok += c; has = true;
   }

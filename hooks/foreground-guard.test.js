@@ -41,6 +41,14 @@ test('matches only executed commands, not text', () => {
     assert.ok(decide(sh(c), ENV), c);
 });
 
+test('sees commands behind &, keywords, groups and line continuations', () => {
+  for (const c of ['true & make check', 'if x; then make check; fi', 'for i in 1; do npm test; done', '(make check)', '{ make check; }',
+    'make \\\ncheck', 'echo $(make check)', 'if make check; then echo; fi', '! make check', 'time make check'])
+    assert.ok(decide(sh(c), ENV), c);
+  for (const c of ['ls 2>&1', 'make --version &> /dev/null', 'echo "a & b (make check)"', 'echo hi; echo (x)'])
+    assert.equal(decide(sh(c), ENV), '', c);
+});
+
 test('fg-ok marker allows', () => {
   assert.equal(decide(sh('make check # fg-ok'), ENV), '');
   assert.notEqual(decide(sh('make check', { timeout: 90000 }), ENV), '');
