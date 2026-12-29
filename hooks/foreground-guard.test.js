@@ -32,6 +32,15 @@ test('allows short, background, other tools, subagents and unset env', () => {
   assert.equal(decide(sh('make check'), {}), '');
 });
 
+test('matches only executed commands, not text', () => {
+  for (const c of ['cat .worktrees/hub-auto-deploy/scripts/install-auto-deploy.ps1 | head -30', 'grep "make check" Makefile', 'echo npm test',
+    "gh pr create --body-file - <<'EOF'\nran make check and npm test\nEOF", 'gh pr create --body @"\nmake check\n"@', 'git commit -m "docs: make check"'])
+    assert.equal(decide(sh(c), ENV), '', c);
+  for (const c of ['cd x && make check', 'FOO=bar make check', 'git status; npm test', 'timeout 400 bash ~/.claude/skills/commit/scripts/commit "msg"',
+    'bash "$TEMP/deploy144.sh"', "cat <<'EOF' > f\nx\nEOF\nmake check", 'powershell -File deploy.ps1', 'bash -c "make check"'])
+    assert.ok(decide(sh(c), ENV), c);
+});
+
 test('fg-ok marker allows', () => {
   assert.equal(decide(sh('make check # fg-ok'), ENV), '');
   assert.notEqual(decide(sh('make check', { timeout: 90000 }), ENV), '');

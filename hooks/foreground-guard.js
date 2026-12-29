@@ -3,24 +3,77 @@
 // Escape hatch: put `# fg-ok` in the command for an intentional short foreground run. Fails open on unreadable input (logged).
 const path = require('path');
 
-const LONG = [
-  ['make check/test', /\bmake\s+(check|test)\b/],
-  ['npm ci/install/test', /\bnpm\s+(ci|install|test|run\s+test)\b/],
-  ['npx playwright', /\bnpx\s+playwright\b/],
-  ['node --test', /\bnode\s+(\S+\s+)*--test\b/],
-  ['pytest', /\bpytest\b/],
-  ['dotnet build/test', /\bdotnet\s+(build|test)\b/],
-  ['git clone', /\bgit\s+clone\b/],
-  ['sleep over 20 s', /\bsleep\s+(\d+(\.\d+)?)\b/, m => Number(m[1]) > 20],
-  ['Start-Sleep over 20 s', /\bstart-sleep\s+(?:-s(?:econds)?\s+)?(\d+(\.\d+)?)\b/, m => Number(m[1]) > 20],
-  ['deploy script', /[\w.-]*deploy[\w.-]*\.(sh|ps1)\b/],
-  ['docker build', /\bdocker\s+build\b/],
-  ['kubectl wait', /\bkubectl\s+wait\b/],
-  ['gh run watch', /\bgh\s+run\s+watch\b/],
-  ['gh pr checks --watch', /\bgh\s+pr\s+checks\b[^|;&\n]*--watch\b/],
-  ['browser check (*-check.mjs)', /-check\.mjs\b/],
-  ['commit skill (runs make check)', /skills\/commit\/scripts\/commit\b/],
+// Matching is token based: only a command that is actually executed counts, not words inside quotes, heredocs or arguments.
+// shortcut: no parsing of $(...), backticks or `bash -c` nesting beyond -c/-command; upgrade if bypasses show up in the log.
+const SCRIPTS = [
+  ['deploy script', /(^|\/)[\w.-]*deploy[\w.-]*\.(sh|ps1)$/],
+  ['browser check (*-check.mjs)', /-check\.mjs$/],
+  ['commit skill (runs make check)', /skills\/commit\/scripts\/commit$/],
 ];
+const RUNNERS = new Set(['bash', 'sh', 'zsh', 'powershell', 'pwsh', 'node', 'python', 'python3']);
+const PREFIX = new Set(['sudo', 'time', 'nohup', 'env', 'exec', 'command', '&', 'call']);
+
+function stripBodies(t) {
+  return t.replace(/<<-?\s*(['"]?)(\w+)\1([^\n]*)\n[\s\S]*?\n[ \t]*\2[ \t]*(?=\r?\n|$)/g, '$3')
+    .replace(/@(['"])[ \t]*\r?\n[\s\S]*?\r?\n[ \t]*\1@/g, '""');
+}
+
+// Split into command segments (on ; && || | newline) of unquoted tokens, lowercased with / separators.
+function segments(text) {
+  const segs = []; let cur = [], tok = '', has = false, q = null;
+  const pushTok = () => { if (has) cur.push(tok.toLowerCase().replace(/\\/g, '/')); tok = ''; has = false; };
+  const endSeg = () => { pushTok(); if (cur.length) segs.push(cur); cur = []; };
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === q) q = null; else if (q === '"' && c === '\\' && text[i + 1] === '"') { tok += '"'; i++; } else tok += c; continue; }
+    if (c === "'" || c === '"') { q = c; has = true; continue; }
+    if (c === '#' && !has) { while (i + 1 < text.length && text[i + 1] !== '\n') i++; continue; }
+    if (c === '\n' || c === ';' || c === '|') { endSeg(); continue; }
+    if (c === '&' && text[i + 1] === '&') { endSeg(); i++; continue; }
+    if (/\s/.test(c)) { pushTok(); continue; }
+    tok += c; has = true;
+  }
+  endSeg();
+  return segs;
+}
+
+function scriptRule(tok) { const r = SCRIPTS.find(([, re]) => re.test(tok)); return r ? r[0] : ''; }
+
+function matchSegment(t) {
+  t = t.slice();
+  for (;;) {
+    if (!t.length) return '';
+    if (/^\w+=/.test(t[0]) || PREFIX.has(t[0])) t.shift();
+    else if (t[0] === 'timeout') { t.shift(); while (t.length && /^-/.test(t[0])) t.shift(); if (t.length && /^\d/.test(t[0])) t.shift(); }
+    else break;
+  }
+  const [cmd, ...a] = t, plain = a.filter(x => !x.startsWith('-'));
+  const direct = scriptRule(cmd); if (direct) return direct;
+  if (RUNNERS.has(cmd)) {
+    const ci = a.findIndex(x => x === '-c' || x === '-command');
+    if (ci >= 0 && a[ci + 1]) { for (const s of segments(stripBodies(a[ci + 1]))) { const r = matchSegment(s); if (r) return r; } return ''; }
+    if (cmd === 'node' && a.includes('--test')) return 'node --test';
+    if (cmd.startsWith('python') && a[0] === '-m' && a[1] === 'pytest') return 'pytest';
+    for (const x of a) { const r = scriptRule(x); if (r) return r; }
+    return '';
+  }
+  if (cmd === 'make' && a.some(x => x === 'check' || x === 'test')) return 'make check/test';
+  if (cmd === 'npm' && (['ci', 'install', 'test'].includes(a[0]) || (a[0] === 'run' && a[1] === 'test'))) return 'npm ci/install/test';
+  if (cmd === 'npx' && plain[0] === 'playwright') return 'npx playwright';
+  if (cmd === 'pytest') return 'pytest';
+  if (cmd === 'dotnet' && ['build', 'test'].includes(a[0])) return 'dotnet build/test';
+  if (cmd === 'git' && plain.includes('clone')) return 'git clone';
+  if (cmd === 'docker' && a[0] === 'build') return 'docker build';
+  if (cmd === 'kubectl' && plain[0] === 'wait') return 'kubectl wait';
+  if (cmd === 'gh' && a[0] === 'run' && a[1] === 'watch') return 'gh run watch';
+  if (cmd === 'gh' && a[0] === 'pr' && a[1] === 'checks' && a.includes('--watch')) return 'gh pr checks --watch';
+  if (cmd === 'sleep') { const n = Number(plain[0]); if (n > 20) return 'sleep over 20 s'; }
+  if (cmd === 'start-sleep') {
+    const n = Number(a.find(x => /^\d/.test(x)));
+    if (n / (a.some(x => /^-m/.test(x)) ? 1000 : 1) > 20) return 'Start-Sleep over 20 s';
+  }
+  return '';
+}
 
 // Returns the matched rule text, or '' to allow.
 function decide(i, env = process.env) {
@@ -29,10 +82,10 @@ function decide(i, env = process.env) {
   if (i.tool_name === 'Agent' || i.tool_name === 'Task') return ti.run_in_background === false ? 'foreground Agent (run_in_background is false)' : '';
   if (i.tool_name !== 'Bash' && i.tool_name !== 'PowerShell') return '';
   if (ti.run_in_background === true) return '';
-  const cmd = String(ti.command || '').toLowerCase().replace(/\\/g, '/');
-  if (cmd.includes('# fg-ok')) return '';
+  const raw = String(ti.command || '');
+  if (raw.toLowerCase().includes('# fg-ok')) return '';
   if (Number(ti.timeout) > 60000) return `timeout ${ti.timeout} ms is over 60000`;
-  for (const [name, re, test] of LONG) { const m = re.exec(cmd); if (m && (!test || test(m))) return name; }
+  for (const s of segments(stripBodies(raw))) { const r = matchSegment(s); if (r) return r; }
   return '';
 }
 exports.decide = decide;
