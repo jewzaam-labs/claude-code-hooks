@@ -26,10 +26,12 @@ process.stdin.on('end', () => {
   if (tool === 'PowerShell' || tool === 'Bash') {
     const c = norm(ti.command);
     // Reads are not writes: drop redirects that write no file, and a script run from a guarded path (commit skill, tools).
-    const w = c.replace(/\d*>&\d+|\d*>\s*(\/dev\/null|\$null)|\*>\s*\$null|\|\s*out-null/g, ' ')
-      .replace(/(^|[;&|\n(]\s*)(bash|sh|node|pwsh|powershell(\.exe)?|python3?|&)\s+(-file\s+)?(['"]?[^\s'"]+)/g, (m, p, _c, _e, _f, t) => (GUARDED_PATH.test(t.replace(/^['"]?/, ' ')) ? p : m));
+    const w = c.replace(/(\d*>&\d+|\d*>\s*(\/dev\/null|\$null)|\*>\s*\$null|\|\s*out-null)(?=[\s;&|)]|$)/g, ' ')
+      .replace(/(^|[;&|\n(]\s*)(bash|sh|node|pwsh|powershell(\.exe)?|python3?|&)\s+(-file\s+)?(['"]?[^\s'"]+)/g, (m, p, _c, _e, _f, t) => (GUARDED_PATH.test(t.replace(/^['"]?/, ' ')) ? p : m))
+      // Copying FROM a guarded path is a read: keep only the destination (last argument) of cp / copy-item.
+      .replace(/\b(cp|copy-item)((?:\s+-\S+)*)((?:\s+[^\s;&|]+)+)\s+([^\s;&|]+)/g, '$1$2 $4');
     // A search pattern that names a cmdlet is not the cmdlet: drop the quoted argument of grep/rg/select-string.
-    const d = c.replace(/\b(grep|rg|select-string)\b(\s+-\S+)*\s+("[^"]*"|'[^']*')/g, '$1');
+    const d = c.replace(/\b(grep|rg|select-string)\b(\s+-\S+)*\s+("[^"$`]*"|'[^']*')/g, '$1');
     if (SECRET.test(c)) why = 'touches a secret/credential file';
     else if (GUARDED_PATH.test(w.replace(/^|\s/g, ' ')) && /(set-content|add-content|out-file|remove-item|move-item|copy-item|>>?|\bsed\b[^|;&\n]*\s(-[a-z]*i|--in-place)|\btee\b|\brm\b|\bmv\b|\bcp\b|\[io\.file\]::)/.test(w)) why = 'modifies a guard/process file';
     else { const hit = DANGEROUS_CMD.find(r => r.test(d)); if (hit) why = 'matches a system-level action sub-agents may not take'; }

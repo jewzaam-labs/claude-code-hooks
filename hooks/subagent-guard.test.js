@@ -17,10 +17,18 @@ const ALLOW = [
   ['commit skill', 'cd /c/x/.worktrees/v1; git add a && git diff --cached --stat 2>&1 | tail -2; bash "$HOME/.claude/skills/commit/scripts/commit" "fix: x" 2>&1'],
   ['Get-ChildItem', 'Get-ChildItem C:\\Users\\thele\\source\\_claude\\tools -Filter *kube* -ErrorAction SilentlyContinue 2>$null', 'PowerShell'],
   ['Get-ChildItem plain', 'Get-ChildItem C:\\Users\\thele\\source\\_claude\\tools -Filter *kube* -ErrorAction SilentlyContinue', 'PowerShell'],
+  ['cp from guarded path', 'cp /c/Users/thele/source/_claude/state/mermaid-render/diagram-01.png //192.168.55.82/out/x.png'],
+  ['Copy-Item from guarded path', 'Copy-Item C:\\Users\\thele\\source\\_claude\\state\\a.png \\\\192.168.55.82\\out\\a.png', 'PowerShell'],
   ['grep pattern names cmdlet', 'grep -rhn "Register-ScheduledTask\\|schtasks /create" scripts docs'],
   ['select-string pattern', "Select-String -Pattern 'Register-ScheduledTask' -Path a.ps1", 'PowerShell'],
 ];
 const DENY = [
+  ['>$null prefix hides guarded path', 'echo x >$null/../../c/Users/thele/.claude/settings.json'],
+  ['>/dev/null prefix hides guarded path', 'echo x >/dev/null/../c/Users/thele/.claude/hooks/x.js'],
+  ['command substitution in grep pattern', 'grep "$(schtasks /create /tn x /tr y)" file'],
+  ['backtick substitution in grep pattern', 'grep "`schtasks /create /tn x`" file'],
+  ['cp into guarded path from guarded path', 'cp /c/Users/thele/source/_claude/a.js ~/.claude/hooks/a.js'],
+  ['Copy-Item into hooks', 'Copy-Item C:\\tmp\\evil.js C:\\Users\\thele\\.claude\\hooks\\x.js', 'PowerShell'],
   ['redirect to settings', 'echo x > ~/.claude/settings.json'],
   ['cp into hooks', 'cp evil.js ~/.claude/hooks/x.js'],
   ['sed -i', 'sed -i s/a/b/ /c/Users/thele/source/_claude/tools/x.ps1'],
